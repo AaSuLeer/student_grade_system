@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}用户资源 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">管理员端 / 用户资源</p>
+  <div class="resource-page-heading">
+    <div>
+      <h1>用户资源</h1>
+      <p>按组织层级管理教师与学生账号，支持全量查看、分类筛选和关键词查找。</p>
+    </div>
+    <a class="button-link" href="{{ url_for('admin.data') }}">维护学院与基础档案</a>
+  </div>
+
+  <nav class="resource-tabs" aria-label="用户资源类型">
+    <a class="{{ 'active' if resource == 'teacher' else '' }}" href="{{ url_for('admin.users', resource='teacher') }}">
+      教师 <span>{{ counts.teacher }}</span>
+    </a>
+    <a class="{{ 'active' if resource == 'student' else '' }}" href="{{ url_for('admin.users', resource='student') }}">
+      学生 <span>{{ counts.student }}</span>
+    </a>
+    <a class="{{ 'active' if resource == 'admin' else '' }}" href="{{ url_for('admin.users', resource='admin') }}">
+      管理员 <span>{{ counts.admin }}</span>
+    </a>
+  </nav>
+
+  <section class="resource-workspace">
+    {% if resource == "teacher" %}
+      <div class="resource-section-title">
+        <div>
+          <span class="resource-eyebrow">教师资源</span>
+          <h2>按学院查看教师</h2>
+        </div>
+        <strong>{{ teachers|length }} / {{ counts.teacher }} 人</strong>
+      </div>
+      <form method="get" class="resource-filters">
+        <input type="hidden" name="resource" value="teacher">
+        <label>
+          所属学院
+          <select name="college_id">
+            <option value="">全部学院</option>
+            {% for college in colleges %}
+              <option value="{{ college.college_id }}" {{ 'selected' if selected_college_id == college.college_id else '' }}>
+                {{ college.college_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="filter-search">
+          查找教师
+          <input name="q" value="{{ keyword }}" placeholder="姓名、工号、职称或账号">
+        </label>
+        <div class="filter-actions">
+          <button type="submit">应用筛选</button>
+          <a href="{{ url_for('admin.users', resource='teacher') }}">清除</a>
+        </div>
+      </form>
+
+      <div class="table-wrap resource-table">
+        <table>
+          <thead>
+            <tr><th>学院</th><th>工号</th><th>姓名</th><th>职称</th><th>账号状态</th><th>操作</th></tr>
+          </thead>
+          <tbody>
+            {% for teacher in teachers %}
+              <tr>
+                <td><span class="organization-tag">{{ teacher.college.college_name if teacher.college else "未设置学院" }}</span></td>
+                <td>{{ teacher.teacher_no }}</td>
+                <td><strong>{{ teacher.name }}</strong></td>
+                <td>{{ teacher.title or "未设置" }}</td>
+                <td><span class="status-badge {{ 'enabled' if teacher.user.is_active_account else 'disabled' }}">{{ "启用" if teacher.user.is_active_account else "禁用" }}</span></td>
+                <td class="actions">
+                  {% if teacher.user.is_active_account %}
+                    <form method="post" action="{{ url_for('admin.disable_user', user_id=teacher.user_id) }}">
+                      <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                      <button class="danger" type="submit">禁用</button>
+                    </form>
+                  {% else %}
+                    <form method="post" action="{{ url_for('admin.enable_user', user_id=teacher.user_id) }}">
+                      <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                      <button type="submit">启用</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" action="{{ url_for('admin.reset_password', user_id=teacher.user_id) }}">
+                    <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                    <button type="submit">重置密码</button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="empty-state">没有符合条件的教师。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {% elif resource == "student" %}
+      <div class="resource-section-title">
+        <div>
+          <span class="resource-eyebrow">学生资源</span>
+          <h2>按学院、专业和班级细分学生</h2>
+        </div>
+        <strong>{{ students|length }} / {{ counts.student }} 人</strong>
+      </div>
+      <form method="get" class="resource-filters student-resource-filters" data-student-filters>
+        <input type="hidden" name="resource" value="student">
+        <label>
+          学院
+          <select name="college_id" data-college-filter>
+            <option value="">全部学院</option>
+            {% for college in colleges %}
+              <option value="{{ college.college_id }}" {{ 'selected' if selected_college_id == college.college_id else '' }}>
+                {{ college.college_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          专业
+          <select name="major_id" data-major-filter>
+            <option value="">全部专业</option>
+            {% for major in majors %}
+              <option value="{{ major.major_id }}" data-college-id="{{ major.college_id or '' }}" {{ 'selected' if selected_major_id == major.major_id else '' }}>
+                {{ major.major_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          班级
+          <select name="class_id" data-class-filter>
+            <option value="">全部班级</option>
+            {% for class_item in classes %}
+              <option value="{{ class_item.class_id }}" data-major-id="{{ class_item.major_id }}" data-college-id="{{ class_item.major.college_id or '' }}" {{ 'selected' if selected_class_id == class_item.class_id else '' }}>
+                {{ class_item.class_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="filter-search">
+          查找学生
+          <input name="q" value="{{ keyword }}" placeholder="姓名、学号或账号">
+        </label>
+        <div class="filter-actions">
+          <button type="submit">应用筛选</button>
+          <a href="{{ url_for('admin.users', resource='student') }}">清除</a>
+        </div>
+      </form>
+
+      <div class="active-filter-summary">
+        {% if selected_college_id or selected_major_id or selected_class_id or keyword %}
+          当前显示筛选结果；可逐级缩小范围，也可清除后查看系统全部学生。
+        {% else %}
+          当前显示系统全部学生。
+        {% endif %}
+      </div>
+
+      <div class="table-wrap resource-table">
+        <table>
+          <thead>
+            <tr><th>学院</th><th>专业</th><th>班级</th><th>学号</th><th>姓名</th><th>账号状态</th><th>操作</th></tr>
+          </thead>
+          <tbody>
+            {% for student in students %}
+              <tr>
+                <td><span class="organization-tag">{{ student.major.college.college_name if student.major.college else "未设置学院" }}</span></td>
+                <td>{{ student.major.major_name }}</td>
+                <td>{{ student.class_.class_name }}</td>
+                <td>{{ student.student_no }}</td>
+                <td><strong>{{ student.name }}</strong></td>
+                <td><span class="status-badge {{ 'enabled' if student.user.is_active_account else 'disabled' }}">{{ "启用" if student.user.is_active_account else "禁用" }}</span></td>
+                <td class="actions">
+                  {% if student.user.is_active_account %}
+                    <form method="post" action="{{ url_for('admin.disable_user', user_id=student.user_id) }}">
+                      <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                      <button class="danger" type="submit">禁用</button>
+                    </form>
+                  {% else %}
+                    <form method="post" action="{{ url_for('admin.enable_user', user_id=student.user_id) }}">
+                      <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                      <button type="submit">启用</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" action="{{ url_for('admin.reset_password', user_id=student.user_id) }}">
+                    <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                    <button type="submit">重置密码</button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7" class="empty-state">没有符合条件的学生。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {% else %}
+      <div class="resource-section-title">
+        <div>
+          <span class="resource-eyebrow">系统权限</span>
+          <h2>管理员账号</h2>
+        </div>
+        <strong>{{ admins|length }} / {{ counts.admin }} 人</strong>
+      </div>
+      <form method="get" class="resource-filters compact-filters">
+        <input type="hidden" name="resource" value="admin">
+        <label class="filter-search">
+          查找管理员
+          <input name="q" value="{{ keyword }}" placeholder="姓名、编号或账号">
+        </label>
+        <div class="filter-actions">
+          <button type="submit">查找</button>
+          <a href="{{ url_for('admin.users', resource='admin') }}">清除</a>
+        </div>
+      </form>
+      <div class="table-wrap resource-table">
+        <table>
+          <thead><tr><th>编号</th><th>姓名</th><th>账号状态</th><th>操作</th></tr></thead>
+          <tbody>
+            {% for admin in admins %}
+              <tr>
+                <td>{{ admin.admin_no }}</td>
+                <td><strong>{{ admin.name }}</strong></td>
+                <td><span class="status-badge {{ 'enabled' if admin.user.is_active_account else 'disabled' }}">{{ "启用" if admin.user.is_active_account else "禁用" }}</span></td>
+                <td class="actions">
+                  <form method="post" action="{{ url_for('admin.reset_password', user_id=admin.user_id) }}">
+                    <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                    <button type="submit">重置密码</button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="empty-state">没有符合条件的管理员。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

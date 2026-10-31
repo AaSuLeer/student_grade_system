@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}班级看板 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">教师端 / 授课任务 / 班级看板</p>
+  <h1>{{ assignment.course.course_name }} - {{ assignment.class_.class_name }}</h1>
+  <p>{{ assignment.semester.semester_name }} · 主看板展示班级统计，学生明细在独立页面查看。</p>
+
+  <div class="stat-grid">
+    <div><span>{{ snapshot.average_score if snapshot else "-" }}</span><strong>平均分</strong></div>
+    <div><span>{{ snapshot.highest_score if snapshot else "-" }}</span><strong>最高分</strong></div>
+    <div><span>{{ snapshot.lowest_score if snapshot else "-" }}</span><strong>最低分</strong></div>
+    <div><span>{{ snapshot.pass_rate if snapshot else "-" }}%</span><strong>及格率</strong></div>
+    <div><span>{{ snapshot.excellent_rate if snapshot else "-" }}%</span><strong>优秀率</strong></div>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="chart-card">
+      <h2>分数分布</h2>
+      <div class="bar-list">
+        {% for item in data.distribution %}
+          <div class="bar-row"><span>{{ item.name }}</span><i style="width: {{ item.value * 12 }}%"></i><strong>{{ item.value }}</strong></div>
+        {% else %}
+          <p>暂无已发布成绩。</p>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="ai-card">
+      <h2>AI 教学建议</h2>
+      {% if report and report.generate_status == "success" %}
+        <p>{{ report.report_content }}</p>
+      {% else %}
+        <p>AI 分析暂未生成。</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="admin-block">
+    <h2>知识点错误 Top10</h2>
+    <div class="bar-list">
+      {% for item in data.knowledge_top10 %}
+        <div class="bar-row"><span>{{ item.name }}</span><i style="width: {{ item.value * 10 }}%"></i><strong>{{ item.value }}</strong></div>
+      {% else %}
+        <p>暂无知识点错误记录。</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if data.knowledge_top30 %}
+    <section class="admin-block">
+      <h2>知识点词云 Top30</h2>
+      <div class="word-cloud">
+        {% for item in data.knowledge_top30 %}
+          <span style="font-size: {{ 13 + (item.value if item.value < 6 else 6) }}px">{{ item.name }} {{ item.value }}</span>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="admin-block">
+      <h2>知识点错误明细</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>考试</th><th>知识点</th><th>错误次数</th></tr></thead>
+          <tbody>
+            {% for item in data.knowledge_details[:10] %}
+              <tr><td>{{ item.exam_name }}</td><td>{{ item.knowledge_point }}</td><td>{{ item.error_count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if data.knowledge_details|length > 10 %}
+        <details class="detail-expander">
+          <summary>展开剩余 {{ data.knowledge_details|length - 10 }} 条明细</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>考试</th><th>知识点</th><th>错误次数</th></tr></thead>
+              <tbody>
+                {% for item in data.knowledge_details[10:] %}
+                  <tr><td>{{ item.exam_name }}</td><td>{{ item.knowledge_point }}</td><td>{{ item.error_count }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <p><a class="button-link" href="{{ url_for('teacher.assignment_students', assignment_id=assignment.assignment_id) }}">查看学生成绩明细</a></p>
+</section>
+{% endblock %}

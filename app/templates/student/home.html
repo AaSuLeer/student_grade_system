@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}学业档案 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel">
+  <p class="breadcrumb">学生端 / 学业档案</p>
+  <h1>学业档案首页</h1>
+  {% if student %}
+    <section class="dossier-card student-dossier" data-three-scene="dossier" data-three-tone="student">
+      <div class="dossier-rank">GPA {{ data.current_semester_gpa }}</div>
+      <div class="dossier-avatar">
+        <img src="{{ url_for('static', filename='img/avatar_student_first.png') }}" alt="学生头像">
+      </div>
+      <div class="dossier-body">
+        <div class="dossier-kicker">南京航空航天大学 · 学业档案</div>
+        <h2>{{ student.name }}</h2>
+        <p class="dossier-subtitle">{{ data.major_name }} · {{ data.grade_year_name }} · {{ data.class_name }}</p>
+        <div class="dossier-lines">
+          <p><strong>学号：</strong><span>{{ student.student_no }}</span></p>
+          <p><strong>当前学期：</strong><span>{{ data.current_semester }}</span></p>
+          <p><strong>档案状态：</strong><span>{{ data.peer_band }} · 已发布 {{ data.published_count }} 门 / 未发布 {{ data.unpublished_count }} 门</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="student-learning-summary">
+      <div class="student-gpa-focus">
+        <span>当前学期 GPA</span>
+        <strong>{{ data.current_semester_gpa }}</strong>
+        <p>{{ data.peer_band }}</p>
+        <a href="{{ url_for('student.dashboard') }}">查看完整绩点分析</a>
+      </div>
+      <div class="student-course-progress">
+        <div class="overview-heading">
+          <div>
+            <span>课程发布进度</span>
+            <h2>{{ data.published_count + data.unpublished_count }} 门课程</h2>
+          </div>
+          <strong>{{ data.published_count }} / {{ data.published_count + data.unpublished_count }}</strong>
+        </div>
+        <div class="course-progress-track">
+          <i style="--value: {{ (data.published_count / (data.published_count + data.unpublished_count) * 100) if (data.published_count + data.unpublished_count) else 0 }}%"></i>
+        </div>
+        <div class="course-progress-legend">
+          <span><b>{{ data.published_count }}</b> 已发布</span>
+          <span><b>{{ data.unpublished_count }}</b> 待发布</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="dashboard-grid">
+      <section class="chart-card">
+        <h2>课程 GPA 雷达</h2>
+        <div class="radar-list">
+          {% for item in data.radar %}
+            <div><span>{{ item.name }}</span><meter min="0" max="5" value="{{ item.value }}"></meter><strong>{{ item.value }}</strong></div>
+          {% else %}
+            <p>暂无已发布课程。</p>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="chart-card">
+        <h2>Top5 课程</h2>
+        <div class="bar-list">
+          {% for item in data.top5 %}
+            <div class="bar-row">
+              <span>{{ item.course_name }}</span>
+              <span class="bar-track"><i style="width: {{ item.grade_point * 20 }}%"></i></span>
+              <strong>{{ item.grade_point }}</strong>
+            </div>
+          {% else %}
+            <p>暂无已发布课程。</p>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <section class="student-course-brief">
+      <div class="section-heading">
+        <span>课程摘要</span>
+        <h2>最近发布的课程表现</h2>
+      </div>
+      <div class="student-course-lines">
+        {% for row in data.course_rows[:4] %}
+          <a href="{{ url_for('student.grade_detail', grade_id=row.grade_id) }}">
+            <span class="course-line-index">{{ "%02d"|format(loop.index) }}</span>
+            <span>
+              <strong>{{ row.course_name }}</strong>
+              <small>{{ row.semester_name }} · {{ row.course_code }}</small>
+            </span>
+            <span class="course-line-score">{{ row.total_score }}<small>总评</small></span>
+            <span class="course-line-gpa">{{ row.grade_point }}<small>绩点</small></span>
+          </a>
+        {% else %}
+          <p class="empty-state">暂无已发布课程成绩。</p>
+        {% endfor %}
+      </div>
+      <p class="student-brief-note">需要查看全部课程或申请复核时，可使用左下角导航盘进入对应模块。</p>
+    </section>
+  {% else %}
+    <p>学生档案不存在。</p>
+  {% endif %}
+</section>
+{% endblock %}

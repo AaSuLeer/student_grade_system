@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}管理员首页 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel">
+  <p class="breadcrumb">管理员端 / 系统总览</p>
+  <h1>管理员首页</h1>
+  <section class="dossier-card admin-dossier" data-three-scene="dossier" data-three-tone="admin">
+      <div class="dossier-rank">管理员</div>
+      <div class="dossier-avatar">
+        <img src="{{ url_for('static', filename='img/avatar_admin_auditor.png') }}" alt="审核员头像">
+      </div>
+    <div class="dossier-body">
+      <div class="dossier-kicker">系统执事档案 · 数据与权限中枢</div>
+      <h2>{{ current_user.username }}</h2>
+      <p class="dossier-subtitle">用户 {{ stats.user_count }} · 学生 {{ stats.student_count }} · 教师 {{ stats.teacher_count }}</p>
+      <div class="dossier-lines">
+        <p><strong>职责：</strong><span>维护基础数据、用户权限、教学配置与审批日志</span></p>
+        <p><strong>运行概况：</strong><span>课程 {{ stats.course_count }} 门 · 授课任务 {{ stats.assignment_count }} 项 · 待审批 {{ stats.pending_approval_count }} 项</span></p>
+      </div>
+    </div>
+  </section>
+  <section class="admin-overview" aria-label="系统运行概览">
+    <div class="admin-population">
+      <div class="overview-heading">
+        <div>
+          <span>用户结构</span>
+          <h2>{{ stats.user_count }} 个系统账号</h2>
+        </div>
+        <a href="{{ url_for('admin.users') }}">查看用户资源</a>
+      </div>
+      <div class="population-bars">
+        <div>
+          <span>学生</span>
+          <i style="--value: {{ (stats.student_count / stats.user_count * 100) if stats.user_count else 0 }}%"></i>
+          <strong>{{ stats.student_count }}</strong>
+        </div>
+        <div>
+          <span>教师</span>
+          <i style="--value: {{ (stats.teacher_count / stats.user_count * 100) if stats.user_count else 0 }}%"></i>
+          <strong>{{ stats.teacher_count }}</strong>
+        </div>
+        <div>
+          <span>其他账号</span>
+          <i style="--value: {{ ((stats.user_count - stats.student_count - stats.teacher_count) / stats.user_count * 100) if stats.user_count else 0 }}%"></i>
+          <strong>{{ stats.user_count - stats.student_count - stats.teacher_count }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-operation-summary">
+      <div class="operation-number">
+        <span>教学资源</span>
+        <strong>{{ stats.course_count }}</strong>
+        <small>门课程</small>
+      </div>
+      <div class="operation-number accent">
+        <span>运行任务</span>
+        <strong>{{ stats.assignment_count }}</strong>
+        <small>项授课任务</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="admin-command-center">
+    <div class="command-directory">
+      <div class="section-heading">
+        <span>管理入口</span>
+        <h2>资源与教学配置</h2>
+      </div>
+      <div class="command-list">
+        <a href="{{ url_for('admin.users') }}">
+          <span class="command-index">01</span>
+          <span><strong>用户资源</strong><small>按学院、专业和班级管理教师与学生</small></span>
+          <b>进入</b>
+        </a>
+        <a href="{{ url_for('admin.data') }}">
+          <span class="command-index">02</span>
+          <span><strong>数据档案</strong><small>维护学院、专业、班级、课程与学期</small></span>
+          <b>进入</b>
+        </a>
+        <a href="{{ url_for('admin.teaching') }}">
+          <span class="command-index">03</span>
+          <span><strong>教学配置</strong><small>配置授课关系、修读关系与成绩构成</small></span>
+          <b>进入</b>
+        </a>
+      </div>
+    </div>
+
+    <aside class="admin-attention">
+      <div class="section-heading">
+        <span>运行关注</span>
+        <h2>待处理事项</h2>
+      </div>
+      <a class="attention-row {{ 'urgent' if stats.pending_approval_count else '' }}" href="{{ url_for('admin.approvals') }}">
+        <span>
+          <strong>成绩修改审批</strong>
+          <small>{{ "存在等待处理的申请" if stats.pending_approval_count else "当前无待审批申请" }}</small>
+        </span>
+        <b>{{ stats.pending_approval_count }}</b>
+      </a>
+      <a class="attention-row {{ 'warning' if stats.ai_exception_count else '' }}" href="{{ url_for('admin.ai_status') }}">
+        <span>
+          <strong>AI 服务状态</strong>
+          <small>{{ "发现异常调用，请检查详情" if stats.ai_exception_count else "服务运行正常" }}</small>
+        </span>
+        <b>{{ stats.ai_exception_count }}</b>
+      </a>
+      <p class="attention-note">审批与异常状态会随业务操作实时更新。</p>
+    </aside>
+  </section>
+</section>
+{% endblock %}

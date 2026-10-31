@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}AI 状态 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">管理员端 / AI 状态</p>
+  <h1>AI 生成状态</h1>
+  <p>本页只展示 AI 调用状态和脱敏摘要，不展示报告正文、姓名、学号、完整请求或完整响应。</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>调用时间</th>
+          <th>调用类型</th>
+          <th>报告类型</th>
+          <th>状态</th>
+          <th>失败原因</th>
+          <th>课程 ID</th>
+          <th>规模</th>
+          <th>字段数</th>
+          <th>重试</th>
+          <th>匿名任务号</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.called_at }}</td>
+            <td>{{ row.call_type|ai_call_type_label }}</td>
+            <td>{{ row.report_type|ai_report_type_label }}</td>
+            <td>{{ row.status|ai_status_label }}</td>
+            <td>{{ row.failure_reason }}</td>
+            <td>{{ row.course_id }}</td>
+            <td>{{ row.class_size }}</td>
+            <td>{{ row.field_count }}</td>
+            <td>{{ row.retry_count }}</td>
+            <td>{{ row.task_id }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="10">暂无 AI 调用记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

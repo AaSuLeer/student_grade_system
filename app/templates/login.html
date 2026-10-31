@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}登录 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="login-panel">
+  <div class="hero-figure" data-three-scene="login-archive"></div>
+  <h1>统一登录</h1>
+  <form method="post" class="form-card">
+    <label>
+      账号
+      <input name="username" autocomplete="username" required>
+    </label>
+    <label>
+      密码
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button type="submit">登录</button>
+    <button class="forgot-password-trigger" type="button" data-password-help-open>
+      教师/学生忘记密码？
+    </button>
+  </form>
+</section>
+
+<dialog class="password-help-dialog" data-password-help-dialog aria-labelledby="password-help-title">
+  <button class="dialog-close" type="button" data-password-help-close aria-label="关闭">×</button>
+  <div class="dialog-icon" aria-hidden="true">?</div>
+  <h2 id="password-help-title">请联系管理员！</h2>
+  <p>教师或学生忘记密码时，请联系系统管理员协助重置。</p>
+  <a class="admin-email" href="mailto:administer01@nuaa.edu.cn">administer01@nuaa.edu.cn</a>
+  <button class="dialog-confirm" type="button" data-password-help-close>我知道了</button>
+</dialog>
+{% endblock %}

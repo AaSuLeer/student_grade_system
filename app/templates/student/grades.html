@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}课程成绩 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel">
+  <p class="breadcrumb">学生端 / 课程成绩</p>
+  <h1>课程成绩</h1>
+  <p>只显示已发布正式成绩；未发布课程不显示任何分数。</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>学期</th><th>课程</th><th>状态</th><th>总评</th><th>绩点</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          {% set enrollment = row.enrollment %}
+          {% set grade = row.grade %}
+          <tr>
+            <td>{{ enrollment.semester.semester_name }}</td>
+            <td>{{ enrollment.course.course_code }} {{ enrollment.course.course_name }}</td>
+            {% if grade %}
+              <td>已发布</td>
+              <td>{{ grade.total_score }}</td>
+              <td>{{ grade.grade_point }}</td>
+              <td><a class="button-link" href="{{ url_for('student.grade_detail', grade_id=grade.grade_id) }}">查看详情</a></td>
+            {% else %}
+              <td>成绩未发布</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+            {% endif %}
+          </tr>
+        {% else %}
+          <tr><td colspan="6">暂无修课记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}成绩详情 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">学生端 / 课程成绩 / 单科详情</p>
+  <h1>{{ grade.assignment.course.course_name }}</h1>
+  <div class="stat-grid">
+    <div><span>{{ grade.total_score }}</span><strong>总评成绩</strong></div>
+    <div><span>{{ grade.grade_point }}</span><strong>课程绩点</strong></div>
+    <div><span>{{ grade.grade_status|grade_status_label }}</span><strong>成绩状态</strong></div>
+  </div>
+  <div class="notice-box">
+    <strong>成绩复核</strong>
+    {% if recheck_state == "available" %}
+      <span>发布后 7 天内可提交复核申请。</span>
+      <a class="button-link" href="{{ url_for('student.recheck_grade', grade_id=grade.grade_id) }}">申请复核</a>
+    {% elif recheck_state == "applied" %}
+      <span>已申请复核，请在复核记录中查看处理结果。</span>
+      <a class="button-link" href="{{ url_for('student.rechecks') }}">查看复核记录</a>
+    {% else %}
+      <span>复核申请已过期。</span>
+    {% endif %}
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="chart-card">
+      <h2>成绩构成</h2>
+      <div class="bar-list">
+        {% for item in data.components %}
+          <div class="bar-row">
+            <span>{{ item.name }} {{ item.weight }}%</span>
+            <span class="bar-track"><i style="width: {{ item.weight }}%"></i></span>
+            <strong>{{ item.score }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="ai-card">
+      <h2>单科 AI 建议</h2>
+      {% if report and report.generate_status == "success" %}
+        <p>{{ report.report_content }}</p>
+      {% else %}
+        <p>老师暂未上传该课程试卷，暂无知识点分析与 AI 总结建议。</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="admin-block">
+    <h2>分项成绩明细</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项目</th><th>成绩</th><th>权重</th><th>折算贡献</th></tr></thead>
+        <tbody>
+          {% for item in data.components %}
+            <tr>
+              <td>{{ item.name }}</td>
+              <td>{{ item.score }}</td>
+              <td>{{ item.weight }}%</td>
+              <td>{{ item.contribution }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if data.knowledge_top20 %}
+    <section class="admin-block">
+      <h2>薄弱知识点词云 Top20</h2>
+      <div class="word-cloud">
+        {% for item in data.knowledge_top20 %}
+          <span style="font-size: {{ 13 + (item.value if item.value < 6 else 6) }}px">{{ item.name }} {{ item.value }}</span>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="admin-block">
+      <h2>知识点错误明细</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>考试</th><th>知识点</th><th>错误次数</th></tr></thead>
+          <tbody>
+            {% for item in data.knowledge_details[:10] %}
+              <tr><td>{{ item.exam_name }}</td><td>{{ item.knowledge_point }}</td><td>{{ item.error_count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if data.knowledge_details|length > 10 %}
+        <details class="detail-expander">
+          <summary>展开剩余 {{ data.knowledge_details|length - 10 }} 条明细</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>考试</th><th>知识点</th><th>错误次数</th></tr></thead>
+              <tbody>
+                {% for item in data.knowledge_details[10:] %}
+                  <tr><td>{{ item.exam_name }}</td><td>{{ item.knowledge_point }}</td><td>{{ item.error_count }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      {% endif %}
+    </section>
+  {% else %}
+    <section class="side-note">
+      <strong>知识点错误记录</strong>
+      {% if report and report.generate_status == "success" %}
+        <p>本次试卷已完成分析，未识别到明确的知识点错误。</p>
+      {% else %}
+        <p>老师暂未上传该课程试卷，暂无知识点错误记录。</p>
+      {% endif %}
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

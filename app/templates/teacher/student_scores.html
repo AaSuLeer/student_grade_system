@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}学生成绩明细 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">教师端 / 授课任务 / 学生成绩明细</p>
+  <h1>{{ assignment.course.course_name }} - {{ assignment.class_.class_name }}</h1>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>学号</th><th>姓名</th><th>平时</th><th>实验</th><th>期中</th><th>期末</th><th>总评</th><th>绩点</th><th>待重发总评</th><th>状态</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for grade in grades %}
+          <tr>
+            <td>{{ grade.student.student_no }}</td>
+            <td>{{ grade.student.name }}</td>
+            <td>{{ grade.regular_score if grade.regular_score is not none else "-" }}</td>
+            <td>{{ grade.experiment_score if grade.experiment_score is not none else "-" }}</td>
+            <td>{{ grade.midterm_score if grade.midterm_score is not none else "-" }}</td>
+            <td>{{ grade.final_score if grade.final_score is not none else "-" }}</td>
+            <td>{{ grade.total_score }}</td>
+            <td>{{ grade.grade_point }}</td>
+            <td>{{ grade.pending_total_score if grade.pending_total_score is not none else "-" }}</td>
+            <td>{{ "待重新发布" if grade.pending_total_score is not none else grade.grade_status|grade_status_label }}</td>
+            <td><a class="button-link" href="{{ url_for('teacher.modify_grade', grade_id=grade.grade_id) }}">修改</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="11">暂无已发布成绩。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <form method="post" action="{{ url_for('teacher.republish_assignment_grades', assignment_id=assignment.assignment_id) }}" class="publish-box">
+    <p>重新发布会把待重发成绩更新为学生可见正式成绩，并重新生成快照与 AI 报告。</p>
+    <button type="submit">重新发布待修改成绩</button>
+  </form>
+  <p><a class="button-link" href="{{ url_for('teacher.export_assignment_grades', assignment_id=assignment.assignment_id) }}">导出正式成绩 Excel</a></p>
+  <p><a class="button-link" href="{{ url_for('teacher.assignment_dashboard', assignment_id=assignment.assignment_id) }}">返回班级看板</a></p>
+</section>
+{% endblock %}

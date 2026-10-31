@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}上传学生试卷 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel">
+  <p class="breadcrumb">教师端 / 学生试卷分析 / 上传试卷</p>
+  <div class="exam-student-header">
+    <div>
+      <span>{{ assignment.semester.semester_name }}课程考试</span>
+      <h1>{{ assignment.course.course_name }}</h1>
+      <p>{{ assignment.class_.class_name }} · {{ student.student_no }} · {{ student.name }}</p>
+    </div>
+    <span class="status-chip {{ 'success' if grade and grade.knowledge_errors else 'muted' }}">
+      {{ "已生成分析" if grade and grade.knowledge_errors else "暂未上传" }}
+    </span>
+  </div>
+
+  <div class="exam-upload-notice">
+    <strong>文件只归属于当前学生</strong>
+    <p>上传后将覆盖该生本课程考试的既有错误点和单科建议，不会修改或生成其他学生的数据。</p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="form-card exam-file-form">
+    <label>选择试卷文件
+      <input type="file" name="exam_file" accept=".pdf,.jpg,.jpeg,.png,.docx" required>
+    </label>
+    <small>支持 PDF、JPG、PNG、DOCX，大小不超过 20MB。识别失败时按“暂未上传”处理。</small>
+    <div class="form-actions">
+      <button type="submit" data-busy-label="上传并解析中…">上传并解析当前学生试卷</button>
+      <a class="button-link secondary-action" href="{{ url_for('teacher.knowledge_upload', assignment_id=assignment.assignment_id) }}">返回学生清单</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

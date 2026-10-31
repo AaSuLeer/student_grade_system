@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}记录中心 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">教师端 / 记录中心</p>
+  <h1>记录中心</h1>
+  <p>仅展示当前教师账号和本人授课范围相关日志。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>时间</th><th>用户</th><th>角色</th><th>操作</th><th>对象</th><th>结果</th><th>说明</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.created_at }}</td>
+            <td>{{ row.username }}</td>
+            <td>{{ row.role|role_label }}</td>
+            <td>{{ row.operation_type|operation_label }}</td>
+            <td>{{ row.object_type }} #{{ row.object_id }}</td>
+            <td>{{ row.result }}</td>
+            <td>{{ row.message }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7">暂无日志。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

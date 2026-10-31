@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}数据档案 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel">
+  <p class="breadcrumb">管理员端 / 数据档案</p>
+  <h1>数据档案</h1>
+  <p>维护基础档案数据。已有依赖关系的记录删除会被拒绝。</p>
+
+  <div class="admin-grid">
+    <section class="admin-block">
+      <h2>学院</h2>
+      <form method="post" action="{{ url_for('admin.add_college') }}" class="inline-form">
+        <input name="college_code" placeholder="学院代码，如 CEM" required>
+        <input name="college_name" placeholder="学院名称" required>
+        <button type="submit">新增学院</button>
+      </form>
+      <table>
+        <thead><tr><th>代码</th><th>学院名称</th><th>专业数</th><th>教师数</th><th>操作</th></tr></thead>
+        <tbody>
+          {% for item in colleges %}
+            <tr>
+              <td>{{ item.college_code }}</td>
+              <td>{{ item.college_name }}</td>
+              <td>{{ item.majors|length }}</td>
+              <td>{{ item.teachers|length }}</td>
+              <td>
+                <form method="post" action="{{ url_for('admin.delete_data', entity='college', object_id=item.college_id) }}">
+                  <button type="submit">删除</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5">暂无学院，请先创建学院。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="admin-block">
+      <h2>Excel 基础数据导入</h2>
+      <p>重复数据整表拒绝，不覆盖已有数据；不导入成绩、AI、复核或修改记录。</p>
+      <div class="import-grid">
+        {% for entity, label in [
+          ("colleges", "学院"), ("majors", "专业"), ("grade-years", "年级"), ("classes", "班级"),
+          ("students", "学生"), ("teachers", "教师"), ("courses", "课程"),
+          ("semesters", "学期"), ("templates", "成绩模板"), ("assignments", "授课关系"),
+          ("enrollments", "修课关系"), ("grade-point-rules", "绩点规则")
+        ] %}
+          <form method="post" enctype="multipart/form-data" action="{{ url_for('admin.import_data', entity=entity) }}" class="mini-form compact-import" data-auto-file-form>
+            <strong>{{ label }}</strong>
+            <a class="button-link" href="{{ url_for('admin.import_template', entity=entity) }}">下载模板</a>
+            <input class="visually-hidden-file" type="file" name="data_file" accept=".xlsx" required data-auto-file-input>
+            <button type="button" data-file-picker data-busy-label="正在导入…">导入 {{ label }}</button>
+          </form>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="admin-block">
+      <h2>专业</h2>
+      <form method="post" action="{{ url_for('admin.add_major') }}" class="inline-form">
+        <input name="major_code" placeholder="专业代码" required>
+        <input name="major_name" placeholder="专业名称" required>
+        <select name="college_id" required>
+          <option value="">选择所属学院</option>
+          {% for college in colleges %}<option value="{{ college.college_id }}">{{ college.college_name }}</option>{% endfor %}
+        </select>
+        <button type="submit">新增</button>
+      </form>
+      <table><thead><tr><th>代码</th><th>名称</th><th>所属学院</th><th>操作</th></tr></thead><tbody>
+        {% for item in majors %}
+          <tr><td>{{ item.major_code }}</td><td>{{ item.major_name }}</td><td>{{ item.college.college_name if item.college else "未设置" }}</td><td><form method="post" action="{{ url_for('admin.delete_data', entity='major', object_id=item.major_id) }}"><button type="submit">删除</button></form></td></tr>
+        {% endfor %}
+      </tbody></table>
+    </section>
+
+    <section class="admin-block">
+      <h2>年级</h2>
+      <form method="post" action="{{ url_for('admin.add_grade_year') }}" class="inline-form">
+        <input name="year_code" placeholder="年级代码，如 23" required>
+        <input name="year_name" placeholder="年级名称" required>
+        <button type="submit">新增</button>
+      </form>
+      <table><thead><tr><th>代码</th><th>名称</th><th>操作</th></tr></thead><tbody>
+        {% for item in grade_years %}
+          <tr><td>{{ item.year_code }}</td><td>{{ item.year_name }}</td><td><form method="post" action="{{ url_for('admin.delete_data', entity='grade-year', object_id=item.grade_year_id) }}"><button type="submit">删除</button></form></td></tr>
+        {% endfor %}
+      </tbody></table>
+    </section>
+
+    <section class="admin-block">
+      <h2>班级</h2>
+      <form method="post" action="{{ url_for('admin.add_class') }}" class="inline-form">
+        <input name="class_code" placeholder="班级代码" required>
+        <input name="class_name" placeholder="班级名称" required>
+        <select name="major_id" required>{% for major in majors %}<option value="{{ major.major_id }}">{{ major.major_name }}</option>{% endfor %}</select>
+        <select name="grade_year_id" required>{% for year in grade_years %}<option value="{{ year.grade_year_id }}">{{ year.year_name }}</option>{% endfor %}</select>
+        <button type="submit">新增</button>
+      </form>
+      <table><thead><tr><th>代码</th><th>名称</th><th>专业</th><th>年级</th><th>操作</th></tr></thead><tbody>
+        {% for item in classes %}
+          <tr><td>{{ item.class_code }}</td><td>{{ item.class_name }}</td><td>{{ item.major.major_name }}</td><td>{{ item.grade_year.year_name }}</td><td><form method="post" action="{{ url_for('admin.delete_data', entity='class', object_id=item.class_id) }}"><button type="submit">删除</button></form></td></tr>
+        {% endfor %}
+      </tbody></table>
+    </section>
+
+    <section class="admin-block">
+      <h2>学生</h2>
+      <form method="post" action="{{ url_for('admin.add_student') }}" class="inline-form">
+        <input name="name" placeholder="姓名" required>
+        <select name="class_id" required>{% for cls in classes %}<option value="{{ cls.class_id }}">{{ cls.class_name }} / {{ cls.class_code }}</option>{% endfor %}</select>
+        <select name="major_id" required>{% for major in majors %}<option value="{{ major.major_id }}">{{ major.major_name }}</option>{% endfor %}</select>
+        <select name="grade_year_id" required>{% for year in grade_years %}<option value="{{ year.grade_year_id }}">{{ year.year_name }}</option>{% endfor %}</select>
+        <input name="sequence" type="number" min="1" max="99" placeholder="班内序号" required>
+        <button type="submit">新增</button>
+      </form>
+      <table><thead><tr><th>学号</th><th>姓名</th><th>班级</th></tr></thead><tbody>
+        {% for item in students %}<tr><td>{{ item.student_no }}</td><td>{{ item.name }}</td><td>{{ item.class_.class_name }}</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+
+    <section class="admin-block">
+      <h2>教师</h2>
+      <form method="post" action="{{ url_for('admin.add_teacher') }}" class="inline-form">
+        <input name="teacher_no" placeholder="工号" required>
+        <input name="name" placeholder="姓名" required>
+        <input name="title" placeholder="职称">
+        <select name="college_id" required>
+          <option value="">选择所属学院</option>
+          {% for college in colleges %}<option value="{{ college.college_id }}">{{ college.college_name }}</option>{% endfor %}
+        </select>
+        <button type="submit">新增</button>
+      </form>
+      <table><thead><tr><th>工号</th><th>姓名</th><th>学院</th><th>职称</th></tr></thead><tbody>
+        {% for item in teachers %}<tr><td>{{ item.teacher_no }}</td><td>{{ item.name }}</td><td>{{ item.college.college_name if item.college else "未设置" }}</td><td>{{ item.title or "" }}</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+
+    <section class="admin-block">
+      <h2>管理员</h2>
+      <form method="post" action="{{ url_for('admin.add_admin') }}" class="inline-form">
+        <input name="admin_no" placeholder="管理员编号" required>
+        <input name="name" placeholder="姓名" required>
+        <button type="submit">新增</button>
+      </form>
+      <table><thead><tr><th>编号</th><th>姓名</th></tr></thead><tbody>
+        {% for item in admins %}<tr><td>{{ item.admin_no }}</td><td>{{ item.name }}</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+
+    <section class="admin-block">
+      <h2>课程与学分</h2>
+      <form method="post" action="{{ url_for('admin.add_course') }}" class="inline-form">
+        <input name="course_code" placeholder="课程代码" required>
+        <input name="course_name" placeholder="课程名称" required>
+        <input name="credit" type="number" step="0.5" min="0" placeholder="学分" required>
+        <select name="grade_mode"><option value="percentage">百分制</option><option value="level">等级制</option></select>
+        <button type="submit">新增</button>
+      </form>
+      <table><thead><tr><th>代码</th><th>名称</th><th>学分</th><th>模式</th><th>操作</th></tr></thead><tbody>
+        {% for item in courses %}
+          <tr><td>{{ item.course_code }}</td><td>{{ item.course_name }}</td><td>{{ item.credit }}</td><td>{{ item.grade_mode }}</td><td><form method="post" action="{{ url_for('admin.delete_data', entity='course', object_id=item.course_id) }}"><button type="submit">删除</button></form></td></tr>
+        {% endfor %}
+      </tbody></table>
+    </section>
+
+    <section class="admin-block">
+      <h2>学期</h2>
+      <form method="post" action="{{ url_for('admin.add_semester') }}" class="inline-form">
+        <input name="semester_code" placeholder="学期代码" required>
+        <input name="semester_name" placeholder="学期名称" required>
+        <label class="checkbox"><input name="is_current" type="checkbox" value="y"> 当前学期</label>
+        <button type="submit">新增</button>
+      </form>
+      <table><thead><tr><th>代码</th><th>名称</th><th>当前</th><th>操作</th></tr></thead><tbody>
+        {% for item in semesters %}
+          <tr><td>{{ item.semester_code }}</td><td>{{ item.semester_name }}</td><td>{{ "是" if item.is_current else "否" }}</td><td><form method="post" action="{{ url_for('admin.delete_data', entity='semester', object_id=item.semester_id) }}"><button type="submit">删除</button></form></td></tr>
+        {% endfor %}
+      </tbody></table>
+    </section>
+
+    <section class="admin-block">
+      <h2>绩点规则</h2>
+      <form method="post" action="{{ url_for('admin.add_grade_point_rule') }}" class="inline-form">
+        <select name="rule_type"><option value="percentage">百分制</option><option value="level">等级制</option></select>
+        <input name="label" placeholder="规则名称" required>
+        <input name="min_score" type="number" min="0" max="100" placeholder="最低分">
+        <input name="max_score" type="number" min="0" max="100" placeholder="最高分">
+        <input name="grade_point" type="number" step="0.1" min="0" max="5" placeholder="绩点" required>
+        <button type="submit">新增</button>
+      </form>
+      <table><thead><tr><th>类型</th><th>名称</th><th>分数段</th><th>绩点</th><th>操作</th></tr></thead><tbody>
+        {% for item in grade_point_rules %}
+          <tr><td>{{ item.rule_type }}</td><td>{{ item.label }}</td><td>{{ item.min_score if item.min_score is not none else "" }} - {{ item.max_score if item.max_score is not none else "" }}</td><td>{{ item.grade_point }}</td><td><form method="post" action="{{ url_for('admin.delete_data', entity='grade-point-rule', object_id=item.rule_id) }}"><button type="submit">删除</button></form></td></tr>
+        {% endfor %}
+      </tbody></table>
+    </section>
+  </div>
+</section>
+{% endblock %}

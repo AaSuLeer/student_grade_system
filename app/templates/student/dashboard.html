@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}绩点看板 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">学生端 / 绩点看板</p>
+  <h1>绩点看板</h1>
+
+  <div class="stat-grid">
+    <div><span>{{ data.overall_gpa }}</span><strong>总 GPA</strong></div>
+    <div><span>{{ data.peer_band }}</span><strong>五档位置</strong></div>
+    <div><span>{{ data.published_count }}</span><strong>已发布课程</strong></div>
+    <div><span>{{ data.total_credits }}</span><strong>已获学分</strong></div>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="chart-card">
+      <h2>课程 GPA 雷达</h2>
+      {% set radar_items = data.radar[:6] %}
+      {% if radar_items %}
+        <div class="radar-web">
+          <svg viewBox="0 0 420 420" aria-label="课程 GPA 蜘蛛网图">
+            <defs>
+              <radialGradient id="radarFill" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#f7d889" stop-opacity=".58"/>
+                <stop offset="62%" stop-color="#5bb7a8" stop-opacity=".32"/>
+                <stop offset="100%" stop-color="#274235" stop-opacity=".12"/>
+              </radialGradient>
+              <filter id="radarGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+            <circle class="radar-halo" cx="210" cy="210" r="154"/>
+            <polygon class="radar-grid" points="210,70 331,140 331,280 210,350 89,280 89,140"/>
+            <polygon class="radar-grid" points="210,112 295,161 295,259 210,308 125,259 125,161"/>
+            <polygon class="radar-grid" points="210,154 259,182 259,238 210,266 161,238 161,182"/>
+            <polygon class="radar-grid radar-grid-soft" points="210,188 229,199 229,221 210,232 191,221 191,199"/>
+            <line class="radar-axis" x1="210" y1="210" x2="210" y2="70"/>
+            <line class="radar-axis" x1="210" y1="210" x2="331" y2="140"/>
+            <line class="radar-axis" x1="210" y1="210" x2="331" y2="280"/>
+            <line class="radar-axis" x1="210" y1="210" x2="210" y2="350"/>
+            <line class="radar-axis" x1="210" y1="210" x2="89" y2="280"/>
+            <line class="radar-axis" x1="210" y1="210" x2="89" y2="140"/>
+            <polygon class="radar-shape"
+              points="
+              {% for item in radar_items %}
+                {% set angle = [-90, -30, 30, 90, 150, 210][loop.index0] %}
+                {% set radius = 28 * item.value %}
+                {{ 210 + radius * {'-90':0,'-30':0.866,'30':0.866,'90':0,'150':-0.866,'210':-0.866}[angle|string] }},
+                {{ 210 + radius * {'-90':-1,'-30':-0.5,'30':0.5,'90':1,'150':0.5,'210':-0.5}[angle|string] }}
+              {% endfor %}"/>
+            {% for item in radar_items %}
+              {% set angle = [-90, -30, 30, 90, 150, 210][loop.index0] %}
+              {% set radius = 28 * item.value %}
+              <circle class="radar-dot" r="5"
+                cx="{{ 210 + radius * {'-90':0,'-30':0.866,'30':0.866,'90':0,'150':-0.866,'210':-0.866}[angle|string] }}"
+                cy="{{ 210 + radius * {'-90':-1,'-30':-0.5,'30':0.5,'90':1,'150':0.5,'210':-0.5}[angle|string] }}"/>
+            {% endfor %}
+            <text class="radar-level" x="214" y="76">5.0</text>
+            <text class="radar-level" x="214" y="118">3.5</text>
+            <text class="radar-level" x="214" y="158">2.0</text>
+            {% for item in radar_items %}
+              {% set coords = [(210,46),(352,126),(356,296),(210,378),(62,296),(58,126)][loop.index0] %}
+              <text class="radar-label" x="{{ coords[0] }}" y="{{ coords[1] }}" text-anchor="middle">{{ item.name }} {{ item.value }}</text>
+            {% endfor %}
+          </svg>
+        </div>
+      {% else %}
+        <p>暂无已发布课程。</p>
+      {% endif %}
+    </section>
+    <section class="chart-card">
+      <h2>Top5 课程</h2>
+      <div class="bar-list">
+        {% for item in data.top5 %}
+          <div class="bar-row">
+            <span>{{ item.course_name }}</span>
+            <span class="bar-track"><i style="width: {{ item.grade_point * 20 }}%"></i></span>
+            <strong>{{ item.grade_point }}</strong>
+          </div>
+        {% else %}
+          <p>暂无已发布课程。</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <section class="admin-block">
+    <h2>课程 GPA 明细</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>学期</th><th>课程</th><th>学分</th><th>总评</th><th>绩点</th></tr></thead>
+        <tbody>
+          {% for row in data.course_rows %}
+            <tr>
+              <td>{{ row.semester_name }}</td>
+              <td>{{ row.course_code }} {{ row.course_name }}</td>
+              <td>{{ row.credit }}</td>
+              <td>{{ row.total_score }}</td>
+              <td>{{ row.grade_point }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5">暂无已发布课程。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="admin-block">
+    <h2>低绩点提示</h2>
+    {% if data.low_hints %}
+      <ul class="hint-list">
+        {% for row in data.low_hints %}
+          <li>{{ row.course_name }}：绩点 {{ row.grade_point }}，建议优先复盘课程重点。</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>暂无低绩点课程提示。</p>
+    {% endif %}
+  </section>
+
+  <section class="admin-block">
+    <h2>薄弱课程词云</h2>
+    {% if data.low_hints %}
+      <div class="word-cloud">
+        {% for row in data.low_hints %}
+          <span style="font-size: {{ 16 + (5 - row.grade_point) * 3 }}px">{{ row.course_name }} {{ row.grade_point }}</span>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>暂无明显薄弱课程，继续保持稳定学习节奏。</p>
+    {% endif %}
+  </section>
+
+  <section class="ai-card">
+    <h2>综合 AI 建议</h2>
+    {% if report and report.generate_status == "success" %}
+      <p>{{ report.report_content }}</p>
+    {% else %}
+      <p>AI 分析暂未生成。</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

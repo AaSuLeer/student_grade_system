@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}教学配置 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">管理员端 / 教学配置</p>
+  <h1>教学配置</h1>
+  <p>维护成绩构成模板、授课关系和修课关系。已有成绩的数据会受到保守编辑规则保护。</p>
+
+  <div class="admin-grid">
+    <section class="admin-block">
+      <h2>课程成绩构成模板</h2>
+      <form method="post" action="{{ url_for('admin.add_template') }}" class="inline-form">
+        <select name="course_id" required>{% for course in courses %}<option value="{{ course.course_id }}">{{ course.course_code }} {{ course.course_name }}</option>{% endfor %}</select>
+        <input name="regular_weight" type="number" min="0" max="100" value="0" placeholder="平时">
+        <input name="experiment_weight" type="number" min="0" max="100" value="0" placeholder="实验">
+        <input name="midterm_weight" type="number" min="0" max="100" value="0" placeholder="期中">
+        <input name="final_weight" type="number" min="0" max="100" value="100" placeholder="期末">
+        <button type="submit">新增模板</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>课程</th><th>平时</th><th>实验</th><th>期中</th><th>期末</th><th>操作</th></tr></thead>
+          <tbody>
+            {% for item in templates %}
+              <tr>
+                <td>{{ item.course.course_code }} {{ item.course.course_name }}</td>
+                <td>{{ item.regular_weight }}%</td>
+                <td>{{ item.experiment_weight }}%</td>
+                <td>{{ item.midterm_weight }}%</td>
+                <td>{{ item.final_weight }}%</td>
+                <td>
+                  <details class="inline-editor">
+                    <summary>编辑</summary>
+                    <form method="post" action="{{ url_for('admin.edit_template', template_id=item.template_id) }}" class="inline-form">
+                      <select name="course_id" required>
+                        {% for course in courses %}<option value="{{ course.course_id }}" {{ 'selected' if course.course_id == item.course_id else '' }}>{{ course.course_code }} {{ course.course_name }}</option>{% endfor %}
+                      </select>
+                      <input name="regular_weight" type="number" min="0" max="100" value="{{ item.regular_weight }}" aria-label="平时权重">
+                      <input name="experiment_weight" type="number" min="0" max="100" value="{{ item.experiment_weight }}" aria-label="实验权重">
+                      <input name="midterm_weight" type="number" min="0" max="100" value="{{ item.midterm_weight }}" aria-label="期中权重">
+                      <input name="final_weight" type="number" min="0" max="100" value="{{ item.final_weight }}" aria-label="期末权重">
+                      <button type="submit">保存修改</button>
+                    </form>
+                  </details>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6">暂无成绩构成模板。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-block">
+      <h2>授课关系</h2>
+      <form method="post" action="{{ url_for('admin.add_assignment') }}" class="inline-form">
+        <select name="teacher_id" required>{% for teacher in teachers %}<option value="{{ teacher.teacher_id }}">{{ teacher.teacher_no }} {{ teacher.name }}</option>{% endfor %}</select>
+        <select name="course_id" required>{% for course in courses %}<option value="{{ course.course_id }}">{{ course.course_code }} {{ course.course_name }}</option>{% endfor %}</select>
+        <select name="class_id" required>{% for cls in classes %}<option value="{{ cls.class_id }}">{{ cls.class_code }} {{ cls.class_name }}</option>{% endfor %}</select>
+        <select name="semester_id" required>{% for semester in semesters %}<option value="{{ semester.semester_id }}">{{ semester.semester_name }}</option>{% endfor %}</select>
+        <button type="submit">新增授课关系</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>教师</th><th>课程</th><th>班级</th><th>学期</th><th>操作</th></tr></thead>
+          <tbody>
+            {% for item in assignments %}
+              <tr>
+                <td>{{ item.teacher.teacher_no }} {{ item.teacher.name }}</td>
+                <td>{{ item.course.course_code }} {{ item.course.course_name }}</td>
+                <td>{{ item.class_.class_code }} {{ item.class_.class_name }}</td>
+                <td>{{ item.semester.semester_name }}</td>
+                <td>
+                  <details class="inline-editor">
+                    <summary>编辑</summary>
+                    <form method="post" action="{{ url_for('admin.edit_assignment', assignment_id=item.assignment_id) }}" class="inline-form">
+                      <select name="teacher_id" required>{% for teacher in teachers %}<option value="{{ teacher.teacher_id }}" {{ 'selected' if teacher.teacher_id == item.teacher_id else '' }}>{{ teacher.teacher_no }} {{ teacher.name }}</option>{% endfor %}</select>
+                      <select name="course_id" required>{% for course in courses %}<option value="{{ course.course_id }}" {{ 'selected' if course.course_id == item.course_id else '' }}>{{ course.course_code }} {{ course.course_name }}</option>{% endfor %}</select>
+                      <select name="class_id" required>{% for cls in classes %}<option value="{{ cls.class_id }}" {{ 'selected' if cls.class_id == item.class_id else '' }}>{{ cls.class_code }} {{ cls.class_name }}</option>{% endfor %}</select>
+                      <select name="semester_id" required>{% for semester in semesters %}<option value="{{ semester.semester_id }}" {{ 'selected' if semester.semester_id == item.semester_id else '' }}>{{ semester.semester_name }}</option>{% endfor %}</select>
+                      <button type="submit">保存修改</button>
+                    </form>
+                  </details>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5">暂无授课关系。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-block">
+      <h2>修课关系</h2>
+      <form method="post" action="{{ url_for('admin.add_enrollment') }}" class="inline-form">
+        <select name="student_id" required>{% for student in students %}<option value="{{ student.student_id }}">{{ student.student_no }} {{ student.name }}</option>{% endfor %}</select>
+        <select name="course_id" required>{% for course in courses %}<option value="{{ course.course_id }}">{{ course.course_code }} {{ course.course_name }}</option>{% endfor %}</select>
+        <select name="semester_id" required>{% for semester in semesters %}<option value="{{ semester.semester_id }}">{{ semester.semester_name }}</option>{% endfor %}</select>
+        <button type="submit">新增修课关系</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>学生</th><th>课程</th><th>学期</th><th>操作</th></tr></thead>
+          <tbody>
+            {% for item in enrollments %}
+              <tr>
+                <td>{{ item.student.student_no }} {{ item.student.name }}</td>
+                <td>{{ item.course.course_code }} {{ item.course.course_name }}</td>
+                <td>{{ item.semester.semester_name }}</td>
+                <td>
+                  <details class="inline-editor">
+                    <summary>编辑</summary>
+                    <form method="post" action="{{ url_for('admin.edit_enrollment', enrollment_id=item.enrollment_id) }}" class="inline-form">
+                      <select name="student_id" required>{% for student in students %}<option value="{{ student.student_id }}" {{ 'selected' if student.student_id == item.student_id else '' }}>{{ student.student_no }} {{ student.name }}</option>{% endfor %}</select>
+                      <select name="course_id" required>{% for course in courses %}<option value="{{ course.course_id }}" {{ 'selected' if course.course_id == item.course_id else '' }}>{{ course.course_code }} {{ course.course_name }}</option>{% endfor %}</select>
+                      <select name="semester_id" required>{% for semester in semesters %}<option value="{{ semester.semester_id }}" {{ 'selected' if semester.semester_id == item.semester_id else '' }}>{{ semester.semester_name }}</option>{% endfor %}</select>
+                      <button type="submit">保存修改</button>
+                    </form>
+                  </details>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4">暂无修课关系。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}

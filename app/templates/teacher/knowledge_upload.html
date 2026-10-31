@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}学生试卷分析 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">教师端 / 授课任务 / 学生试卷分析</p>
+  <div class="assignment-page-heading">
+    <div>
+      <h1>{{ assignment.course.course_name }} - {{ assignment.class_.class_name }}</h1>
+      <p>{{ assignment.semester.semester_name }}课程考试。每份试卷只生成对应学生的错误点和单科建议。</p>
+    </div>
+    <span>{{ rows|length }} 名学生</span>
+  </div>
+
+  <div class="exam-upload-notice">
+    <strong>逐生上传</strong>
+    <p>支持 PDF、JPG、PNG、DOCX，单个文件不超过 20MB。解析结束后立即删除原始文件；重新上传只覆盖当前学生的分析。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table class="exam-upload-table" data-list-collapse="off">
+      <thead>
+        <tr>
+          <th>学号</th>
+          <th>姓名</th>
+          <th>成绩记录</th>
+          <th>试卷分析状态</th>
+          <th>错误点数量</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.student.student_no }}</td>
+            <td>{{ row.student.name }}</td>
+            <td>{{ row.grade.grade_status|grade_status_label if row.grade else "尚未录入" }}</td>
+            <td>
+              {% if row.analysis_ready %}
+                <span class="status-chip success">已生成</span>
+              {% else %}
+                <span class="status-chip muted">暂未上传</span>
+              {% endif %}
+            </td>
+            <td>{{ row.record_count }}</td>
+            <td class="exam-upload-action">
+              <a class="button-link" data-exam-upload-link href="{{ url_for('teacher.student_exam_upload', assignment_id=assignment.assignment_id, student_id=row.student.student_id) }}" aria-label="{{ '重新上传' if row.analysis_ready else '上传' }} {{ row.student.name }} 的试卷">
+                {{ "重新上传" if row.analysis_ready else "上传试卷" }}
+              </a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6">该授课任务暂无已修课学生。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

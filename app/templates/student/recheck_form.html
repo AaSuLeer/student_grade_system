@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}申请复核 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel">
+  <p class="breadcrumb">学生端 / 课程成绩 / 申请复核</p>
+  <h1>{{ grade.assignment.course.course_name }} 成绩复核</h1>
+  {% if state == "available" %}
+    <form method="post" class="form-card">
+      <fieldset class="check-group">
+        <legend>复核项目</legend>
+        {% for item in items %}
+          <label class="checkbox"><input type="checkbox" name="requested_items" value="{{ item.key }}"> {{ item.label }}</label>
+        {% endfor %}
+      </fieldset>
+      <label>申请理由（10-300 字）
+        <textarea name="reason" rows="6" required minlength="10" maxlength="300"></textarea>
+      </label>
+      <button type="submit">提交复核申请</button>
+    </form>
+  {% elif state == "applied" %}
+    <p>该成绩已提交复核申请。</p>
+    <a class="button-link" href="{{ url_for('student.rechecks') }}">查看复核记录</a>
+  {% else %}
+    <p>该成绩已超过 7 天复核窗口期。</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}成绩录入 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">教师端 / 授课任务 / 成绩录入</p>
+  <h1>{{ assignment.course.course_name }} - {{ assignment.class_.class_name }}</h1>
+  <p>{{ assignment.semester.semester_name }} · 成绩草稿学生不可见，发布后学生可查看正式成绩。</p>
+
+  {% if publish_status.state == "published" %}
+    <section class="grade-publish-state published" role="status" aria-labelledby="publish-state-title">
+      <div class="grade-publish-state-icon" aria-hidden="true">✓</div>
+      <div>
+        <span class="grade-state-label">已发布</span>
+        <h2 id="publish-state-title">成绩已发布，学生端现已可见</h2>
+        <p>
+          已发布 {{ publish_status.published_count }} / {{ publish_status.total_count }} 人
+          {% if publish_status.published_at %}
+            · 发布时间 {{ publish_status.published_at.strftime("%Y-%m-%d %H:%M") }}
+          {% endif %}
+        </p>
+        <p>成绩录入已锁定。后续变更请进入正式成绩明细，按成绩修改与重新发布流程处理。</p>
+      </div>
+      <nav class="grade-publish-links" aria-label="已发布成绩操作">
+        <a class="button-link" href="{{ url_for('teacher.assignment_students', assignment_id=assignment.assignment_id) }}">查看正式成绩</a>
+        <a href="{{ url_for('teacher.assignment_dashboard', assignment_id=assignment.assignment_id) }}">查看班级看板</a>
+        <a href="{{ url_for('teacher.export_assignment_grades', assignment_id=assignment.assignment_id) }}">导出成绩</a>
+      </nav>
+    </section>
+  {% else %}
+    <section class="grade-import-toolbar">
+      <div class="grade-import-copy">
+        <span>批量录入</span>
+        <strong>Excel 导入成绩</strong>
+        <p>使用标准模板填写成绩后上传，系统将按当前模式写入草稿。</p>
+        <a href="{{ url_for('teacher.download_grade_import_template', assignment_id=assignment.assignment_id) }}">下载导入模板</a>
+      </div>
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('teacher.import_assignment_grades', assignment_id=assignment.assignment_id) }}" class="grade-import-controls" data-auto-file-form>
+        <label>
+          导入模式
+          <select name="mode">
+            <option value="overwrite">覆盖原草稿</option>
+            <option value="empty">仅导入空缺项</option>
+          </select>
+        </label>
+        <input class="visually-hidden-file" type="file" name="grade_file" accept=".xlsx" required data-auto-file-input>
+        <span class="selected-file-name" data-file-name>尚未选择文件</span>
+        <button class="file-picker-button" type="button" data-file-picker data-busy-label="正在导入…">选择 Excel 文件</button>
+      </form>
+    </section>
+  {% endif %}
+
+  <section class="grade-publish-summary {{ publish_status.state|replace('_', '-') }}">
+    <div><span>课程</span><strong>{{ assignment.course.course_name }}</strong></div>
+    <div><span>班级</span><strong>{{ assignment.class_.class_name }}</strong></div>
+    <div><span>学生人数</span><strong>{{ rows|length }} 人</strong></div>
+    <div><span>完整成绩</span><strong>{{ publish_status.complete_count }} / {{ publish_status.total_count }} 人</strong></div>
+    {% if publish_status.state == "published" %}
+      <p>当前版本为学生可见的正式成绩，页面中的成绩字段已锁定。</p>
+    {% elif publish_status.state == "draft_ready" %}
+      <p><strong>已满足发布条件。</strong> 所有学生的启用成绩分项均已填写，请核对后发布。</p>
+    {% else %}
+      <p><strong>尚未满足发布条件。</strong> 仍有 {{ publish_status.missing_count }} 名学生的成绩分项不完整。</p>
+    {% endif %}
+  </section>
+
+  <form method="post" action="{{ url_for('teacher.save_grades', assignment_id=assignment.assignment_id) }}">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>学号</th>
+            <th>姓名</th>
+            {% if template.regular_weight > 0 %}<th>平时成绩<br>{{ template.regular_weight }}%</th>{% endif %}
+            {% if template.experiment_weight > 0 %}<th>实验成绩<br>{{ template.experiment_weight }}%</th>{% endif %}
+            {% if template.midterm_weight > 0 %}<th>期中成绩<br>{{ template.midterm_weight }}%</th>{% endif %}
+            {% if template.final_weight > 0 %}<th>期末成绩<br>{{ template.final_weight }}%</th>{% endif %}
+            <th>总评</th>
+            <th>绩点</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% set student = row.student %}
+            {% set grade = row.grade %}
+            <tr>
+              <td>{{ student.student_no }}</td>
+              <td>{{ student.name }}</td>
+              {% if template.regular_weight > 0 %}<td><input name="regular_score_{{ student.student_id }}" type="number" step="0.1" min="0" max="100" value="{{ grade.regular_score if grade and grade.regular_score is not none else '' }}" {% if publish_status.state == "published" %}readonly aria-readonly="true"{% endif %}></td>{% endif %}
+              {% if template.experiment_weight > 0 %}<td><input name="experiment_score_{{ student.student_id }}" type="number" step="0.1" min="0" max="100" value="{{ grade.experiment_score if grade and grade.experiment_score is not none else '' }}" {% if publish_status.state == "published" %}readonly aria-readonly="true"{% endif %}></td>{% endif %}
+              {% if template.midterm_weight > 0 %}<td><input name="midterm_score_{{ student.student_id }}" type="number" step="0.1" min="0" max="100" value="{{ grade.midterm_score if grade and grade.midterm_score is not none else '' }}" {% if publish_status.state == "published" %}readonly aria-readonly="true"{% endif %}></td>{% endif %}
+              {% if template.final_weight > 0 %}<td><input name="final_score_{{ student.student_id }}" type="number" step="0.1" min="0" max="100" value="{{ grade.final_score if grade and grade.final_score is not none else '' }}" {% if publish_status.state == "published" %}readonly aria-readonly="true"{% endif %}></td>{% endif %}
+              <td>{{ grade.total_score if grade and grade.total_score is not none else "待计算" }}</td>
+              <td>{{ grade.grade_point if grade and grade.grade_point is not none else "待计算" }}</td>
+              <td>{{ grade.grade_status|grade_status_label if grade else "未录入" }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="9">该授课任务没有已修课学生。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if publish_status.state != "published" %}
+      <div class="form-actions">
+        <button class="secondary-action" type="submit">保存草稿</button>
+      </div>
+    {% endif %}
+  </form>
+
+  {% if publish_status.state != "published" %}
+    <section class="grade-publish-action {{ publish_status.state|replace('_', '-') }}">
+      <div>
+        <strong>发布正式成绩</strong>
+        {% if publish_status.state == "draft_ready" %}
+          <p>发布后学生端将立即显示本次成绩，后续变更须通过成绩修改流程。</p>
+        {% else %}
+          <p>请先补全 {{ publish_status.missing_count }} 名学生的全部启用成绩分项，再发布正式成绩。</p>
+        {% endif %}
+      </div>
+      <button type="button" data-publish-dialog-open {% if publish_status.state != "draft_ready" %}disabled aria-disabled="true"{% endif %}>确认发布</button>
+    </section>
+  {% endif %}
+
+  {% if publish_status.state == "draft_ready" %}
+    <dialog class="password-help-dialog grade-publish-dialog" data-publish-dialog aria-labelledby="publish-dialog-title">
+      <button class="dialog-close" type="button" data-publish-dialog-close aria-label="关闭发布确认">×</button>
+      <div class="dialog-icon" aria-hidden="true">!</div>
+      <h2 id="publish-dialog-title">确认发布正式成绩？</h2>
+      <dl class="publish-confirm-details">
+        <div><dt>课程</dt><dd>{{ assignment.course.course_name }}</dd></div>
+        <div><dt>班级</dt><dd>{{ assignment.class_.class_name }}</dd></div>
+        <div><dt>发布人数</dt><dd>{{ publish_status.total_count }} 人</dd></div>
+      </dl>
+      <p>发布后学生将立即看到正式成绩，当前录入页面会锁定；后续变更须通过成绩修改与重新发布流程。</p>
+      <div class="publish-dialog-actions">
+        <button class="secondary-action" type="button" data-publish-dialog-close>返回核对</button>
+        <form method="post" action="{{ url_for('teacher.publish_assignment_grades', assignment_id=assignment.assignment_id) }}" data-publish-form>
+          <button class="dialog-confirm" type="submit" data-publish-submit>确认发布</button>
+        </form>
+      </div>
+    </dialog>
+  {% endif %}
+</section>
+{% endblock %}

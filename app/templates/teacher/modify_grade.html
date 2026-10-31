@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}成绩修改 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel">
+  <p class="breadcrumb">教师端 / 成绩修改</p>
+  <h1>{{ grade.assignment.course.course_name }} - {{ grade.student.name }}</h1>
+  <div class="notice-box">
+    <span>当前总评：{{ grade.total_score }}</span>
+    <span>当前绩点：{{ grade.grade_point }}</span>
+    <span>修改次数：{{ grade.modify_count }} / {{ max_modify_count }}</span>
+    <span>窗口期：{{ "开放" if within_window else "已过期" }}</span>
+    <span>临时权限：{{ "可用" if temp_request else "无" }}</span>
+  </div>
+
+  {% if can_modify %}
+    <form method="post" class="form-card">
+      {% for score_field, weight_field, label, weight in components %}
+        <label>{{ label }}（{{ weight }}%）
+          {% if score_field == "regular_score" %}
+            {% set value = grade.pending_regular_score if grade.pending_regular_score is not none else grade.regular_score %}
+          {% elif score_field == "experiment_score" %}
+            {% set value = grade.pending_experiment_score if grade.pending_experiment_score is not none else grade.experiment_score %}
+          {% elif score_field == "midterm_score" %}
+            {% set value = grade.pending_midterm_score if grade.pending_midterm_score is not none else grade.midterm_score %}
+          {% else %}
+            {% set value = grade.pending_final_score if grade.pending_final_score is not none else grade.final_score %}
+          {% endif %}
+          <input name="{{ score_field }}" type="number" min="0" max="100" step="0.1"
+                 value="{{ value if value is not none else '' }}">
+        </label>
+      {% endfor %}
+      <label>修改理由（10-300 字）
+        <textarea name="reason" rows="5" required minlength="10" maxlength="300">{{ grade.pending_modify_reason or "" }}</textarea>
+      </label>
+      <button type="submit">保存为待重发成绩</button>
+    </form>
+    <p class="side-note">保存后学生仍看到旧正式成绩；教师必须回到成绩明细页重新发布。</p>
+  {% else %}
+    <section class="admin-block">
+      <h2>窗口期外修改申请</h2>
+      <form method="post" action="{{ url_for('teacher.request_modify_grade', grade_id=grade.grade_id) }}" class="form-card">
+        <label>申请理由（10-300 字）
+          <textarea name="reason" rows="5" required minlength="10" maxlength="300"></textarea>
+        </label>
+        <button type="submit">提交管理员审批</button>
+      </form>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

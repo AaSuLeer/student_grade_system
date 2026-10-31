@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}教师首页 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel">
+  <p class="breadcrumb">教师端 / 授课档案</p>
+  <h1>教师首页</h1>
+  <section class="dossier-card teacher-dossier" data-three-scene="dossier" data-three-tone="teacher">
+      <div class="dossier-rank">导师</div>
+      <div class="dossier-avatar">
+        <img src="{{ url_for('static', filename='img/avatar_teacher_first.png') }}" alt="教师头像">
+      </div>
+    <div class="dossier-body">
+      <div class="dossier-kicker">教师授课档案 · 成绩事务权限</div>
+      <h2>{{ teacher.name if teacher else current_user.username }}</h2>
+      <p class="dossier-subtitle">工号 {{ teacher.teacher_no if teacher else current_user.username }} · 授课任务 {{ assignment_count }} 项</p>
+      <div class="dossier-lines">
+        <p><strong>职责：</strong><span>查看授课任务、维护成绩草稿、发布正式成绩</span></p>
+        <p><strong>教学服务：</strong><span>跟踪班级成绩进度，处理学生复核并维护课程评价资料</span></p>
+      </div>
+    </div>
+  </section>
+  <section class="teacher-workbench-summary">
+    <div class="teacher-assignment-focus">
+      <span>当前授课任务</span>
+      <strong>{{ assignment_count }}</strong>
+      <small>项课程与班级任务</small>
+      <a href="{{ url_for('teacher.assignments') }}">进入授课任务</a>
+    </div>
+    <div class="teacher-flow-status">
+      <div>
+        <span>成绩记录</span>
+        <strong>{{ grade_count }}</strong>
+        <small>已建立的学生成绩档案</small>
+      </div>
+      <div>
+        <span>正式发布</span>
+        <strong>{{ published_grade_count }}</strong>
+        <small>学生当前可查看的成绩</small>
+      </div>
+      <div class="{{ 'needs-attention' if pending_recheck_count else '' }}">
+        <span>待处理复核</span>
+        <strong>{{ pending_recheck_count }}</strong>
+        <small>{{ "存在学生复核申请" if pending_recheck_count else "当前无待处理申请" }}</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="teacher-home-detail">
+    <div class="teacher-recent-work">
+      <div class="section-heading">
+        <span>近期授课</span>
+        <h2>直接进入课程任务</h2>
+      </div>
+      <div class="recent-assignment-list">
+        {% for item in recent_assignments %}
+          <article>
+            <div>
+              <small>{{ item.semester.semester_name }}</small>
+              <h3>{{ item.course.course_name }}</h3>
+              <p>{{ item.course.course_code }} · {{ item.class_.class_name }}</p>
+            </div>
+            <a href="{{ url_for('teacher.grades', assignment_id=item.assignment_id) }}">进入成绩工作台</a>
+          </article>
+        {% else %}
+          <p class="empty-state">当前暂无授课任务。</p>
+        {% endfor %}
+      </div>
+    </div>
+    <aside class="teacher-home-reminder">
+      <span>今日关注</span>
+      <strong>{{ pending_recheck_count }}</strong>
+      <h2>待处理复核</h2>
+      <p>{{ "请及时查看学生提交的复核申请。" if pending_recheck_count else "当前无待处理申请，可继续维护课程成绩。" }}</p>
+      {% if pending_recheck_count %}
+        <a href="{{ url_for('teacher.rechecks') }}">查看复核申请</a>
+      {% else %}
+        <a href="{{ url_for('teacher.assignments') }}">查看全部授课任务</a>
+      {% endif %}
+    </aside>
+  </section>
+</section>
+{% endblock %}

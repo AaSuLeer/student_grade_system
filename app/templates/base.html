@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}学生成绩管理系统{% endblock %}</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("grade-system-theme");
+      var theme = saved === "light" || saved === "dark"
+        ? saved
+        : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=20260629-three-enhance1">
+  <script src="{{ url_for('static', filename='js/fan_nav.js') }}?v=20260625-fan-nav1" defer></script>
+  <script src="{{ url_for('static', filename='js/eva_chat.js') }}?v=20260625-context-fix" defer></script>
+  <script src="{{ url_for('static', filename='js/three_enhance.js') }}?v=20260629-three-enhance1" type="module"></script>
+</head>
+<body data-endpoint="{{ request.endpoint or '' }}" data-role="{{ current_user.role if current_user.is_authenticated else 'guest' }}">
+  <header class="topbar">
+    <div>
+      <strong class="brand-title">学生成绩管理系统</strong>
+    </div>
+    {% if current_user.is_authenticated %}
+      <nav class="user-nav">
+        <span>{{ current_user.username }} · {{ current_user.role|role_label }}</span>
+        <a href="{{ url_for('auth.change_password') }}">修改密码</a>
+        <form action="{{ url_for('auth.logout') }}" method="post">
+          <button type="submit">退出</button>
+        </form>
+      </nav>
+    {% endif %}
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到夜间模式" title="切换日夜模式">
+      <span class="theme-icon theme-icon-sun" aria-hidden="true">日</span>
+      <span class="theme-icon theme-icon-moon" aria-hidden="true">夜</span>
+    </button>
+  </header>
+  {% if current_user.is_authenticated %}
+    <nav class="fan-nav" data-fan-nav>
+      <button class="fan-toggle" type="button" data-fan-toggle aria-label="打开快捷导航" aria-expanded="false">
+        <img src="{{ url_for('static', filename='img/nuaa_badge.svg') }}" alt="南京航空航天大学校徽">
+        <span class="fan-toggle-label" aria-hidden="true">导航</span>
+      </button>
+      <div class="fan-items">
+        {% if current_user.role == "student" %}
+          <a class="{{ 'current' if request.endpoint == 'student.home' }}" style="--x:0px;--y:-178px" href="{{ url_for('student.home') }}"><span class="fan-item-icon">档</span><span>学业档案</span></a>
+          <a class="{{ 'current' if request.path.startswith('/student/grades') }}" style="--x:86px;--y:-156px" href="{{ url_for('student.grades') }}"><span class="fan-item-icon">绩</span><span>课程成绩</span></a>
+          <a class="{{ 'current' if request.endpoint == 'student.dashboard' }}" style="--x:148px;--y:-102px" href="{{ url_for('student.dashboard') }}"><span class="fan-item-icon">图</span><span>绩点看板</span></a>
+          <a class="{{ 'current' if request.path.startswith('/student/rechecks') }}" style="--x:182px;--y:-34px" href="{{ url_for('student.rechecks') }}"><span class="fan-item-icon">核</span><span>复核记录</span></a>
+        {% elif current_user.role == "teacher" %}
+          <a class="{{ 'current' if request.endpoint == 'teacher.home' }}" style="--x:0px;--y:-196px" href="{{ url_for('teacher.home') }}"><span class="fan-item-icon">档</span><span>授课档案</span></a>
+          <a class="{{ 'current' if request.path.startswith('/teacher/assignments') }}" style="--x:94px;--y:-170px" href="{{ url_for('teacher.assignments') }}"><span class="fan-item-icon">课</span><span>授课任务</span></a>
+          <a class="{{ 'current' if request.path.startswith('/teacher/rechecks') or request.path.startswith('/teacher/grades') }}" style="--x:166px;--y:-108px" href="{{ url_for('teacher.rechecks') }}"><span class="fan-item-icon">核</span><span>复核事务</span></a>
+          <a class="{{ 'current' if request.endpoint == 'teacher.audit_logs' }}" style="--x:204px;--y:-30px" href="{{ url_for('teacher.audit_logs') }}"><span class="fan-item-icon">录</span><span>记录中心</span></a>
+        {% elif current_user.role == "admin" %}
+          <a class="{{ 'current' if request.endpoint == 'admin.home' }}" style="--x:0px;--y:-238px" href="{{ url_for('admin.home') }}"><span class="fan-item-icon">总</span><span>系统总览</span></a>
+          <a class="{{ 'current' if request.endpoint == 'admin.users' }}" style="--x:88px;--y:-220px" href="{{ url_for('admin.users') }}"><span class="fan-item-icon">权</span><span>用户权限</span></a>
+          <a class="{{ 'current' if request.endpoint == 'admin.data' }}" style="--x:166px;--y:-176px" href="{{ url_for('admin.data') }}"><span class="fan-item-icon">档</span><span>数据档案</span></a>
+          <a class="{{ 'current' if request.endpoint == 'admin.teaching' }}" style="--x:226px;--y:-116px" href="{{ url_for('admin.teaching') }}"><span class="fan-item-icon">教</span><span>教学配置</span></a>
+          <a class="{{ 'current' if request.endpoint == 'admin.approvals' }}" style="--x:264px;--y:-52px" href="{{ url_for('admin.approvals') }}"><span class="fan-item-icon">审</span><span>审批日志</span></a>
+          <a class="{{ 'current' if request.endpoint == 'admin.ai_status' }}" style="--x:276px;--y:14px" href="{{ url_for('admin.ai_status') }}"><span class="fan-item-icon">AI</span><span>AI 与设置</span></a>
+        {% endif %}
+      </div>
+    </nav>
+    <aside class="eva-assistant" data-eva-root data-role="{{ current_user.role }}">
+      <button class="eva-launcher" type="button" data-eva-open aria-label="打开 Eva AI 助手">
+        <span class="eva-portrait eva-portrait-launcher" data-eva-portrait aria-hidden="true">
+          <img src="{{ url_for('static', filename='img/eva_avatar.png') }}" alt="">
+        </span>
+        <span>Eva</span>
+      </button>
+      <section class="eva-window" data-eva-window hidden aria-label="Eva AI 助手">
+        <header class="eva-header" data-eva-drag-handle>
+          <div class="eva-identity">
+            <span class="eva-portrait eva-portrait-header" data-eva-portrait aria-hidden="true">
+              <img src="{{ url_for('static', filename='img/eva_avatar.png') }}" alt="">
+            </span>
+            <div class="eva-identity-copy"><strong>Eva</strong><span>学业与系统助手</span><small data-eva-status>ONLINE / ACADEMIC ASSIST</small></div>
+          </div>
+          <div class="eva-window-actions">
+            <button type="button" data-eva-clear title="清空对话">清空</button>
+            <button type="button" data-eva-minimize title="最小化">－</button>
+            <button type="button" data-eva-close title="关闭">×</button>
+          </div>
+        </header>
+        <div class="eva-messages" data-eva-messages aria-live="polite"></div>
+        <div class="eva-quick-prompts" data-eva-quick-prompts>
+          {% if current_user.role == "student" %}
+            <button type="button">解释我的绩点</button>
+            <button type="button">如何申请成绩复核</button>
+          {% elif current_user.role == "teacher" %}
+            <button type="button">分析当前班级薄弱点</button>
+            <button type="button">解释成绩发布流程</button>
+          {% else %}
+            <button type="button">解释 AI 失败状态</button>
+            <button type="button">带我去教学配置</button>
+          {% endif %}
+        </div>
+        <form class="eva-composer" data-eva-form>
+          <textarea data-eva-input maxlength="500" rows="2" placeholder="向 Eva 询问当前页面、数据或操作流程"></textarea>
+          <button type="submit" data-eva-send>发送</button>
+        </form>
+        <p class="eva-disclaimer">Eva 仅提供只读解释与页面导航，不会修改系统数据。</p>
+      </section>
+    </aside>
+  {% endif %}
+
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="messages">
+          {% for category, message in messages %}
+            <div class="message {{ category }}" role="alert"><span>{{ message }}</span><button class="message-close" type="button" aria-label="关闭提示">×</button></div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

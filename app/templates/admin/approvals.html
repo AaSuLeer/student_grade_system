@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}审批日志 - 学生成绩管理系统{% endblock %}
+{% block content %}
+<section class="content-panel wide-panel">
+  <p class="breadcrumb">管理员端 / 审批日志</p>
+  <h1>窗口期外成绩修改审批</h1>
+  <p>管理员只审批临时修改权限，不直接修改成绩。</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>申请时间</th><th>教师</th><th>课程</th><th>班级</th><th>学生</th><th>理由</th><th>修改次数</th><th>状态</th><th>临时权限</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for item in rows %}
+          <tr>
+            <td>{{ item.requested_at }}</td>
+            <td>{{ item.grade.assignment.teacher.teacher_no }} {{ item.grade.assignment.teacher.name }}</td>
+            <td>{{ item.grade.assignment.course.course_name }}</td>
+            <td>{{ item.grade.assignment.class_.class_name }}</td>
+            <td>{{ item.grade.student.student_no }} {{ item.grade.student.name }}</td>
+            <td>{{ item.reason }}</td>
+            <td>{{ item.grade.modify_count }}</td>
+            <td>{{ item.status }}</td>
+            <td>{{ item.temporary_permission_expires_at or "-" }}</td>
+            <td class="actions">
+              {% if item.status == "pending" %}
+                <form method="post" action="{{ url_for('admin.approve_grade_modify', modify_request_id=item.modify_request_id) }}"><button type="submit">通过</button></form>
+                <form method="post" action="{{ url_for('admin.reject_grade_modify', modify_request_id=item.modify_request_id) }}"><button type="submit">拒绝</button></form>
+              {% else %}
+                -
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="10">暂无审批申请。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
